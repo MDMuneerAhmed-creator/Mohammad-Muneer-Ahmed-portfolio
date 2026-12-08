@@ -1,0 +1,277 @@
+@import "tailwindcss";
+
+:root {
+  --wall: #f1efeb;
+  --wall-2: #e6e3dd;
+  --wall-3: #dad6cf;
+  --ink: #141311;
+  --graphite: #4a4743;
+  --label: #69655e;
+  --room: #0d0f12;
+  --room-2: #171a1e;
+  --chalk: #e6e9ec;
+  --chalk-2: #a4aab1;
+  --chalk-3: #7f868e;
+  --cool-graphite: #46505a;
+  --signal: #e4501b;
+  --hair: rgba(20, 19, 17, 0.16);
+  --hair-strong: rgba(20, 19, 17, 0.42);
+  --hair-dark: rgba(230, 233, 236, 0.16);
+  --hair-dark-strong: rgba(230, 233, 236, 0.36);
+  --nav-h: 60px;
+  --room-pad: clamp(88px, 10vw, 144px);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur: 0.6s;
+}
+
+@layer base {
+  html {
+    background-color: var(--room);
+    color: var(--chalk);
+    font-family: "Archivo", "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-padding-top: var(--nav-h);
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--room);
+    color: var(--chalk);
+    overflow-x: clip;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  /* Remove scroll bar visual chrome across all browsers */
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar,
+  *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  ::selection {
+    background-color: var(--signal);
+    color: #ffffff;
+  }
+}
+
+.font-mono-tech {
+  font-family: "Fragment Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.writing-vertical {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+/* Reference staggered editorial reveal */
+[data-reveal] {
+  opacity: 1;
+  transform: none;
+}
+
+.js [data-reveal]:not(.is-in) {
+  opacity: 0;
+  transform: translateY(12px);
+}
+
+.js [data-reveal].is-in {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--dur) var(--ease-out) calc(var(--i, 0) * 40ms),
+    transform var(--dur) var(--ease-out) calc(var(--i, 0) * 40ms);
+}
+
+/* Scroll-synchronized vertical parallax depth */
+[data-depth] {
+  transform: translate3d(0, var(--sy, 0px), 0);
+}
+
+/* Perspective tilt plates (.sheet) */
+.sheet {
+  transform: translate3d(0, var(--sy, 0px), 0);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sheet {
+    transform: translate3d(0, var(--sy, 0px), 0)
+      perspective(1800px)
+      rotateY(calc(var(--tx, 0) * 2.2deg))
+      rotateX(calc(var(--ty, 0) * -2.2deg));
+    transform-origin: 50% center;
+  }
+
+  .sheet.is-moving {
+    will-change: transform;
+  }
+}
+
+/* TopBar editorial link underline hover */
+.nav-link-line {
+  position: relative;
+}
+
+.nav-link-line::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: 0 center;
+  transition: transform 0.3s var(--ease-out);
+}
+
+.nav-link-line:hover::after,
+.nav-link-line:focus-visible::after,
+.nav-link-line[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+
+.nav-link-line[aria-current="page"]::after {
+  background: var(--signal);
+}
+
+/* Reference proportional floor-plan progress strip */
+.plan-strip {
+  display: flex;
+  align-items: stretch;
+  position: relative;
+  width: 128px;
+  height: 10px;
+}
+
+.plan-room {
+  flex: var(--w) 1 0;
+  opacity: 0.45;
+  border-left: 1px solid currentColor;
+  position: relative;
+  transition: opacity 0.25s var(--ease-out);
+}
+
+.plan-room:last-of-type {
+  border-right: 1px solid currentColor;
+}
+
+.plan-room::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.6;
+}
+
+.plan-room[data-current="true"] {
+  opacity: 1;
+}
+
+.plan-dot {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--p, 0) * 100%);
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  background: var(--signal);
+  pointer-events: none;
+  transition: left 0.12s linear;
+}
+
+/* Portrait WebGL canvas dissolve */
+.portrait-stage .portrait-canvas {
+  opacity: 0;
+  transition: opacity 0.5s var(--ease-out);
+}
+
+.portrait-stage[data-live="true"] .portrait-canvas {
+  opacity: 1;
+}
+
+.portrait-stage[data-live="true"] .portrait-img {
+  visibility: hidden;
+}
+
+/* External link diagonal arrow & CTA motion */
+.museum-ext svg {
+  transition: transform 0.3s var(--ease-out);
+}
+
+.museum-ext:hover svg {
+  transform: translate(2px, -2px);
+}
+
+.museum-action {
+  transition:
+    background-color 0.2s var(--ease-out),
+    color 0.2s var(--ease-out),
+    transform 0.3s var(--ease-out);
+}
+
+.museum-action:active {
+  transform: translateY(1px);
+}
+
+.museum-action .action-arrow {
+  transition: transform 0.3s var(--ease-out);
+}
+
+.museum-action:hover .action-arrow {
+  transform: translateX(3px);
+}
+
+@keyframes hall-marquee {
+  from {
+    transform: translate3d(0%, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.hall-marquee-track {
+  animation: hall-marquee 32s linear infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  .js [data-reveal]:not(.is-in) {
+    opacity: 1;
+    transform: none;
+  }
+
+  .sheet,
+  [data-depth] {
+    transform: none !important;
+  }
+
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
