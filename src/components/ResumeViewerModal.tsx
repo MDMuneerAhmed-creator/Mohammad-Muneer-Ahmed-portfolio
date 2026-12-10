@@ -1,6 +1,30 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, Download, ExternalLink, Printer } from 'lucide-react';
+import { X, Download, ExternalLink, Loader2 } from 'lucide-react';
+import * as pdfjsLib from 'pdfjs-dist';
+import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+
+export const EXACT_RESUME_PDF_PATH =
+  '/assets/aistudio/Mohammad_Muneer_Ahmed_Resume_988895d7.pdf';
+export const RESUME_DOWNLOAD_FILENAME = 'Mohammad_Muneer_Ahmed_Resume.pdf';
+
+interface PdfLinkOverlay {
+  id: string;
+  url: string;
+  leftPct: number;
+  topPct: number;
+  widthPct: number;
+  heightPct: number;
+}
+
+interface RenderedPdfPage {
+  pageNumber: number;
+  width: number;
+  height: number;
+  links: PdfLinkOverlay[];
+}
 
 interface ResumeViewerModalProps {
   isOpen: boolean;
@@ -8,6 +32,11 @@ interface ResumeViewerModalProps {
 }
 
 export function ResumeViewerModal({ isOpen, onClose }: ResumeViewerModalProps) {
+  const [pages, setPages] = useState<RenderedPdfPage[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [renderFailed, setRenderFailed] = useState(false);
+  const canvasRefs = useRef<Map<number, HTMLCanvasElement>>(new Map());
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -21,6 +50,116 @@ export function ResumeViewerModal({ isOpen, onClose }: ResumeViewerModalProps) {
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen, onClose]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    let cancelled = false;
+    setIsLoading(true);
+    setRenderFailed(false);
+
+    const loadPdf = async () => {
+      try {
+        const loadingTask = pdfjsLib.getDocument({ url: EXACT_RESUME_PDF_PATH });
+        const pdfDoc = await loadingTask.promise;
+        if (cancelled) return;
+
+        const nextPages: RenderedPdfPage[] = [];
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        const renderScale = 1.6 * dpr;
+
+        for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
+          const page = await pdfDoc.getPage(pageNum);
+          if (cancelled) return;
+
+          const baseViewport = page.getViewport({ scale: 1 });
+          const annotations = await page.getAnnotations();
+          const links: PdfLinkOverlay[] = [];
+
+          for (let idx = 0; idx < annotations.length; idx++) {
+            const ann = annotations[idx] as {
+              subtype?: string;
+              url?: string;
+              rect?: [number, number, number, number];
+            };
+            if (ann.subtype === 'Link' && ann.url && ann.rect) {
+              const [x1, y1] = baseViewport.convertToViewportPoint(
+                ann.rect[0],
+                ann.rect[1]
+              );
+              const [x2, y2] = baseViewport.convertToViewportPoint(
+                ann.rect[2],
+                ann.rect[3]
+              );
+              const xMin = Math.min(x1, x2);
+              const xMax = Math.max(x1, x2);
+              const yMin = Math.min(y1, y2);
+              const yMax = Math.max(y1, y2);
+              links.push({
+                id: `${pageNum}-${idx}`,
+                url: ann.url,
+                leftPct: (xMin / baseViewport.width) * 100,
+                topPct: (yMin / baseViewport.height) * 100,
+                widthPct: ((xMax - xMin) / baseViewport.width) * 100,
+                heightPct: ((yMax - yMin) / baseViewport.height) * 100,
+              });
+            }
+          }
+
+          nextPages.push({
+            pageNumber: pageNum,
+            width: baseViewport.width,
+            height: baseViewport.height,
+            links,
+          });
+        }
+
+        if (cancelled) return;
+        setPages(nextPages);
+
+        // Wait a frame so canvases are mounted in the DOM, then paint exact PDF pages
+        requestAnimationFrame(async () => {
+          if (cancelled) return;
+          try {
+            for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
+              const canvas = canvasRefs.current.get(pageNum);
+              if (!canvas) continue;
+              const page = await pdfDoc.getPage(pageNum);
+              if (cancelled) return;
+
+              const viewport = page.getViewport({ scale: renderScale });
+              canvas.width = Math.floor(viewport.width);
+              canvas.height = Math.floor(viewport.height);
+
+              const ctx = canvas.getContext('2d');
+              if (!ctx) continue;
+
+              await page.render({
+                canvasContext: ctx,
+                canvas,
+                viewport,
+              }).promise;
+            }
+          } catch {
+            if (!cancelled) setRenderFailed(true);
+          } finally {
+            if (!cancelled) setIsLoading(false);
+          }
+        });
+      } catch {
+        if (!cancelled) {
+          setRenderFailed(true);
+          setIsLoading(false);
+        }
+      }
+    };
+
+    loadPdf();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
 
   return (
     <AnimatePresence>
@@ -43,13 +182,13 @@ export function ResumeViewerModal({ isOpen, onClose }: ResumeViewerModalProps) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 12 }}
             transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10 w-full max-w-4xl max-h-[92vh] flex flex-col bg-[#0d0f12] text-[#e6e9ec] border border-[#e6e9ec]/20 shadow-2xl overflow-hidden"
+            className="relative z-10 w-full max-w-4xl h-[92vh] flex flex-col bg-[#0d0f12] text-[#e6e9ec] border border-[#e6e9ec]/20 shadow-2xl overflow-hidden"
             role="dialog"
             aria-modal="true"
             aria-label="Resume — Mohammad Muneer Ahmed"
           >
             {/* Top Toolbar */}
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#e6e9ec]/15 bg-[#13161b]">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#e6e9ec]/15 bg-[#13161b] shrink-0">
               <div className="flex items-center gap-3">
                 <span className="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#e4501b]">
                   Document Viewer
@@ -62,8 +201,8 @@ export function ResumeViewerModal({ isOpen, onClose }: ResumeViewerModalProps) {
 
               <div className="flex items-center gap-2">
                 <a
-                  href="/Mohammad_Muneer_Ahmed_Resume.pdf"
-                  download="Mohammad_Muneer_Ahmed_Resume.pdf"
+                  href={EXACT_RESUME_PDF_PATH}
+                  download={RESUME_DOWNLOAD_FILENAME}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-mono-tech bg-[#e4501b] text-white hover:opacity-90 transition-opacity cursor-pointer"
                   title="Download PDF"
                 >
@@ -72,7 +211,7 @@ export function ResumeViewerModal({ isOpen, onClose }: ResumeViewerModalProps) {
                 </a>
 
                 <a
-                  href="/Mohammad_Muneer_Ahmed_Resume.pdf"
+                  href={EXACT_RESUME_PDF_PATH}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-mono-tech border border-[#e6e9ec]/25 text-[#e6e9ec] hover:border-[#e6e9ec] hover:text-white transition-colors cursor-pointer hidden sm:inline-flex"
@@ -81,16 +220,6 @@ export function ResumeViewerModal({ isOpen, onClose }: ResumeViewerModalProps) {
                   <ExternalLink size={13} />
                   <span>Open PDF</span>
                 </a>
-
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-mono-tech border border-[#e6e9ec]/25 text-[#e6e9ec] hover:border-[#e6e9ec] hover:text-white transition-colors cursor-pointer hidden md:inline-flex"
-                  title="Print resume"
-                >
-                  <Printer size={13} />
-                  <span>Print</span>
-                </button>
 
                 <button
                   type="button"
@@ -103,237 +232,69 @@ export function ResumeViewerModal({ isOpen, onClose }: ResumeViewerModalProps) {
               </div>
             </div>
 
-            {/* Scrollable Document Content */}
-            <div className="flex-1 overflow-y-auto p-4 sm:p-8 bg-[#fbf9f5] text-[#111111] font-sans selection:bg-[#e4501b] selection:text-white">
-              <div className="max-w-[760px] mx-auto bg-white p-6 sm:p-10 shadow-sm border border-neutral-200 text-[13px] leading-relaxed">
-                {/* Header */}
-                <header className="text-center border-b border-neutral-300 pb-4 mb-4">
-                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900">
-                    Mohammad Muneer Ahmed
-                  </h1>
-                  <p className="mt-2 text-[11.5px] sm:text-[12px] text-neutral-700 flex flex-wrap justify-center items-center gap-x-2 gap-y-1">
-                    <span>Telangana, India</span>
-                    <span>·</span>
-                    <a
-                      href="mailto:muneermohammadahmed@gmail.com"
-                      className="text-[#e4501b] hover:underline"
+            {/* Exact PDF Document Viewport */}
+            <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-[#181b21] flex flex-col items-center">
+              {isLoading && pages.length === 0 && (
+                <div className="flex items-center gap-2.5 text-[13px] font-mono-tech text-[#a4aab1] my-auto py-16">
+                  <Loader2 size={16} className="animate-spin text-[#e4501b]" />
+                  <span>Loading PDF document...</span>
+                </div>
+              )}
+
+              {renderFailed ? (
+                <iframe
+                  src={`${EXACT_RESUME_PDF_PATH}#view=FitH`}
+                  title="Mohammad Muneer Ahmed Resume PDF"
+                  className="w-full h-full min-h-[75vh] bg-white border border-[#e6e9ec]/15"
+                />
+              ) : (
+                <div className="w-full max-w-[780px] space-y-5">
+                  {pages.map((page) => (
+                    <div
+                      key={page.pageNumber}
+                      className="relative w-full bg-white shadow-2xl border border-black/20 overflow-hidden"
+                      style={{
+                        aspectRatio: `${page.width} / ${page.height}`,
+                      }}
                     >
-                      muneermohammadahmed@gmail.com
-                    </a>
-                    <span>·</span>
-                    <span>+91 6281434301</span>
-                    <span>·</span>
-                    <a
-                      href="https://linkedin.com/in/mohammad-muneer-ahmed"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[#e4501b] hover:underline"
-                    >
-                      linkedin.com/in/mohammad-muneer-ahmed
-                    </a>
-                  </p>
-                  <p className="mt-1 text-[11.5px] sm:text-[12px] text-neutral-700 flex flex-wrap justify-center items-center gap-x-2 gap-y-1">
-                    <a
-                      href="https://github.com/MDMuneerAhmed-creator"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[#e4501b] hover:underline"
-                    >
-                      github.com/MDMuneerAhmed-creator
-                    </a>
-                    <span>·</span>
-                    <a
-                      href="https://mdmuneerahmed-creator.github.io/portfolio"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[#e4501b] hover:underline"
-                    >
-                      mdmuneerahmed-creator.github.io/portfolio
-                    </a>
-                    <span>·</span>
-                    <a
-                      href="https://leetcode.com/u/jg16XK4QMB"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[#e4501b] hover:underline"
-                    >
-                      leetcode.com/u/jg16XK4QMB
-                    </a>
-                  </p>
-                </header>
-
-                {/* Summary */}
-                <section className="mb-4">
-                  <h2 className="text-[13px] font-bold uppercase tracking-wider text-neutral-900 border-b border-neutral-400 pb-0.5 mb-2">
-                    Summary
-                  </h2>
-                  <p className="text-[12.5px] leading-relaxed text-neutral-800 text-justify">
-                    Computer Science Engineering student with hands-on experience in full-stack development, Artificial Intelligence, Machine Learning, and AI-powered application development. Proficient in Python, C, SQL, React, and database technologies, with experience building AI-driven applications and automating workflows using modern tools and APIs. Currently working as an Editorial & Content Intern at TrackFuture.ai, coordinating a 12-member team, managing content workflows, and reviewing technology-focused articles. Strong foundation in Data Structures, Algorithms, OOP, DBMS, and problem-solving, with an interest in developing scalable software solutions and exploring emerging technologies.
-                  </p>
-                </section>
-
-                {/* Experience */}
-                <section className="mb-4">
-                  <h2 className="text-[13px] font-bold uppercase tracking-wider text-neutral-900 border-b border-neutral-400 pb-0.5 mb-2">
-                    Experience
-                  </h2>
-                  <div className="flex justify-between items-baseline mb-1">
-                    <span className="font-bold text-neutral-900 text-[13px]">
-                      Editorial & Content Intern — TrackFuture.ai
-                    </span>
-                    <span className="text-neutral-600 text-[11.5px] font-mono-tech">
-                      September 2026 – Present
-                    </span>
-                  </div>
-                  <ul className="list-disc pl-5 space-y-1 text-[12px] text-neutral-800">
-                    <li>Lead a team of 12 contributors, assigning content tasks, tracking progress, and ensuring timely article delivery.</li>
-                    <li>Review and edit AI, Machine Learning, and emerging-technology articles for quality, accuracy, and editorial standards.</li>
-                    <li>Oversee the editorial workflow: reviewing submissions, giving feedback, guiding contributors, and coordinating publication.</li>
-                    <li>Research emerging technologies and turn complex developments into clear, accessible articles for readers.</li>
-                    <li>Collaborate with the team to track article requirements, revisions, and publishing readiness.</li>
-                  </ul>
-                </section>
-
-                {/* Projects */}
-                <section className="mb-4">
-                  <h2 className="text-[13px] font-bold uppercase tracking-wider text-neutral-900 border-b border-neutral-400 pb-0.5 mb-2">
-                    Projects
-                  </h2>
-
-                  {/* LeadOps AI */}
-                  <div className="mb-3">
-                    <div className="flex justify-between items-baseline">
-                      <span className="font-bold text-neutral-900 text-[13px]">
-                        LeadOps AI — Intelligent Lead Generation & Outreach Automation
-                      </span>
-                      <span className="text-neutral-600 text-[11.5px] font-mono-tech">
-                        November 2026 – December 2026
-                      </span>
+                      <canvas
+                        ref={(el) => {
+                          if (el) {
+                            canvasRefs.current.set(page.pageNumber, el);
+                          } else {
+                            canvasRefs.current.delete(page.pageNumber);
+                          }
+                        }}
+                        className="block w-full h-full"
+                        aria-label={`Resume page ${page.pageNumber}`}
+                      />
+                      {page.links.map((link) => (
+                        <a
+                          key={link.id}
+                          href={link.url}
+                          target={
+                            link.url.startsWith('mailto:') ? undefined : '_blank'
+                          }
+                          rel={
+                            link.url.startsWith('mailto:')
+                              ? undefined
+                              : 'noopener noreferrer'
+                          }
+                          aria-label={link.url}
+                          title={link.url}
+                          style={{
+                            left: `${link.leftPct}%`,
+                            top: `${link.topPct}%`,
+                            width: `${link.widthPct}%`,
+                            height: `${link.heightPct}%`,
+                          }}
+                          className="absolute hover:bg-[#e4501b]/10 transition-colors"
+                        />
+                      ))}
                     </div>
-                    <p className="text-[11.5px] italic text-neutral-600 mb-1">
-                      Personal Project • n8n, Google Gemini, PostgreSQL, REST APIs, Google Sheets, Gmail
-                    </p>
-                    <ul className="list-disc pl-5 space-y-1 text-[12px] text-neutral-800">
-                      <li>Engineered three interconnected AI-powered n8n workflows for business discovery, email extraction, lead qualification, and personalized outreach.</li>
-                      <li>Implemented human-in-the-loop approval, duplicate prevention, opt-out filtering, and automated error recovery.</li>
-                      <li>Designed PostgreSQL-based concurrency control to prevent overlapping executions and duplicate email delivery.</li>
-                    </ul>
-                  </div>
-
-                  {/* Buildora */}
-                  <div>
-                    <div className="flex justify-between items-baseline">
-                      <span className="font-bold text-neutral-900 text-[13px]">
-                        Buildora — AI-Powered Business Planning Platform
-                      </span>
-                      <span className="text-neutral-600 text-[11.5px] font-mono-tech">
-                        February 2026 – March 2026
-                      </span>
-                    </div>
-                    <p className="text-[11.5px] italic text-neutral-600 mb-1">
-                      Personal Project • React, Google Gemini AI, Firebase • buildora3-0-2vhb.vercel.app
-                    </p>
-                    <ul className="list-disc pl-5 space-y-1 text-[12px] text-neutral-800">
-                      <li>Developed a full-stack React platform featuring 9 curated business opportunities, 12 application pages, and 18 reusable components for business discovery, comparison, and planning.</li>
-                      <li>Integrated Google Gemini to power an AI business copilot and dynamic roadmap generation, with validation and structured JSON responses for business-planning workflows.</li>
-                      <li>Implemented Firebase Authentication and Firestore persistence for user profiles, saved ideas, comparisons, search history, and roadmap progress.</li>
-                    </ul>
-                  </div>
-                </section>
-
-                {/* Skills */}
-                <section className="mb-4">
-                  <h2 className="text-[13px] font-bold uppercase tracking-wider text-neutral-900 border-b border-neutral-400 pb-0.5 mb-2">
-                    Skills
-                  </h2>
-                  <div className="space-y-1 text-[12px] text-neutral-800">
-                    <p>
-                      <strong className="text-neutral-900">Languages:</strong> C, Python, SQL
-                    </p>
-                    <p>
-                      <strong className="text-neutral-900">Frameworks & Libraries:</strong> Django, React, OpenCV
-                    </p>
-                    <p>
-                      <strong className="text-neutral-900">Databases & Tools:</strong> PostgreSQL, MySQL, Firebase, Git, GitHub, VS Code, n8n, Google Sheets
-                    </p>
-                    <p>
-                      <strong className="text-neutral-900">AI & Automation:</strong> Generative AI, AI Agents, Google Gemini, REST APIs, Webhooks, Workflow Automation
-                    </p>
-                    <p>
-                      <strong className="text-neutral-900">Core:</strong> Data Structures & Algorithms, OOP, DBMS, Machine Learning, Computer Vision
-                    </p>
-                  </div>
-                </section>
-
-                {/* Education */}
-                <section className="mb-4">
-                  <h2 className="text-[13px] font-bold uppercase tracking-wider text-neutral-900 border-b border-neutral-400 pb-0.5 mb-2">
-                    Education
-                  </h2>
-                  <div className="space-y-1.5 text-[12px]">
-                    <div className="flex justify-between items-baseline">
-                      <span className="font-bold text-neutral-900">
-                        Bachelor of Technology in Computer Science Engineering — SR University, Warangal, Telangana
-                      </span>
-                      <span className="text-neutral-600 font-mono-tech text-[11.5px]">2027 • CGPA 8.2/10</span>
-                    </div>
-                    <div className="flex justify-between items-baseline">
-                      <span className="font-bold text-neutral-900">
-                        Intermediate (MPC) — SR EDU Center, Subedari, Warangal, Telangana
-                      </span>
-                      <span className="text-neutral-600 font-mono-tech text-[11.5px]">2023 • CGPA 8.3/10</span>
-                    </div>
-                    <div className="flex justify-between items-baseline">
-                      <span className="font-bold text-neutral-900">
-                        Secondary School Certificate (SSC) — St. Ann's High School, Kazipet, Warangal, Telangana
-                      </span>
-                      <span className="text-neutral-600 font-mono-tech text-[11.5px]">2021 • CGPA 10/10</span>
-                    </div>
-                  </div>
-                </section>
-
-                {/* Certifications */}
-                <section className="mb-4">
-                  <h2 className="text-[13px] font-bold uppercase tracking-wider text-neutral-900 border-b border-neutral-400 pb-0.5 mb-2">
-                    Certifications
-                  </h2>
-                  <div className="space-y-1 text-[12px] text-neutral-800">
-                    <div className="flex justify-between items-baseline">
-                      <span>Microsoft Certified: Fabric Data Engineer Associate (DP-700) — Microsoft</span>
-                      <span className="font-mono-tech text-neutral-600 text-[11.5px]">2026</span>
-                    </div>
-                    <div className="flex justify-between items-baseline">
-                      <span>Oracle Agentic AI Foundations Associate (1Z0-1157-26) — Oracle</span>
-                      <span className="font-mono-tech text-neutral-600 text-[11.5px]">2026</span>
-                    </div>
-                    <div className="flex justify-between items-baseline">
-                      <span>MongoDB Associate Developer — MongoDB</span>
-                      <span className="font-mono-tech text-neutral-600 text-[11.5px]">2026</span>
-                    </div>
-                  </div>
-                </section>
-
-                {/* Awards & Honors */}
-                <section>
-                  <h2 className="text-[13px] font-bold uppercase tracking-wider text-neutral-900 border-b border-neutral-400 pb-0.5 mb-2">
-                    Awards & Honors
-                  </h2>
-                  <div className="space-y-1 text-[12px] text-neutral-800">
-                    <div className="flex justify-between items-baseline">
-                      <span>9th place among 1,282 teams — ELEVATE 2026 National Hackathon, organized by IdeaKode</span>
-                      <span className="font-mono-tech text-neutral-600 text-[11.5px]">2026</span>
-                    </div>
-                    <div className="flex justify-between items-baseline">
-                      <span>HackerRank Campus Ambassador — HackerRank</span>
-                      <span className="font-mono-tech text-neutral-600 text-[11.5px]">2026</span>
-                    </div>
-                    <div className="flex justify-between items-baseline">
-                      <span>Certificate of Appreciation for Academic Excellence — SR University</span>
-                      <span className="font-mono-tech text-neutral-600 text-[11.5px]">2025</span>
-                    </div>
-                  </div>
-                </section>
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
           </motion.div>
         </div>

@@ -116,41 +116,61 @@ export function ExperienceRoom({
           </div>
 
           {/* Also Online */}
-          <div className="pt-4">
+          <div className="pt-4 space-y-10">
             <h4
               data-reveal
-              className="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#7f868e] mb-4"
+              className="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#7f868e]"
             >
               Also online
             </h4>
-            <ul className="divide-y divide-[#e6e9ec]/14 border-t border-b border-[#e6e9ec]/14">
-              {alsoOnline.map((entry, idx) => (
-                <li
-                  key={entry.title}
-                  data-reveal
-                  style={{ '--i': idx } as React.CSSProperties}
-                  className="py-5 grid grid-cols-1 md:grid-cols-12 gap-3 items-baseline"
-                >
-                  <div className="md:col-span-5">
-                    <a
-                      href={entry.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="museum-ext inline-flex items-center gap-1.5 text-[18px] text-[#e6e9ec] border-b border-[#e6e9ec]/45 pb-0.5 hover:text-[#e4501b] hover:border-[#e4501b] transition-colors"
-                    >
-                      <span>{entry.title}</span>
-                      <ArrowUpRight size={14} />
-                    </a>
-                  </div>
-                  <p className="md:col-span-5 text-[14.5px] text-[#a4aab1]">
-                    {entry.description}
-                  </p>
-                  <span className="md:col-span-2 md:text-right font-mono-tech text-[11.5px] text-[#7f868e]">
-                    {entry.tag}
-                  </span>
-                </li>
-              ))}
-            </ul>
+
+            {(() => {
+              const grouped = new Map<string, typeof alsoOnline>();
+              alsoOnline.forEach((item) => {
+                const col = item.collection || 'COLLECTION I — INTELLIGENT SYSTEMS';
+                if (!grouped.has(col)) grouped.set(col, []);
+                grouped.get(col)!.push(item);
+              });
+              return Array.from(grouped.entries()).map(([collectionName, items], groupIdx) => (
+                <div key={collectionName} className="space-y-4">
+                  <h5
+                    data-reveal
+                    style={{ '--i': groupIdx } as React.CSSProperties}
+                    className="font-mono-tech text-[11.5px] uppercase tracking-[0.08em] text-[#e4501b]"
+                  >
+                    {collectionName}
+                  </h5>
+                  <ul className="divide-y divide-[#e6e9ec]/14 border-t border-b border-[#e6e9ec]/14">
+                    {items.map((entry, idx) => (
+                      <li
+                        key={entry.title}
+                        data-reveal
+                        style={{ '--i': idx + groupIdx } as React.CSSProperties}
+                        className="py-5 grid grid-cols-1 md:grid-cols-12 gap-3 items-baseline"
+                      >
+                        <div className="md:col-span-5">
+                          <a
+                            href={entry.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="museum-ext inline-flex items-center gap-1.5 text-[18px] text-[#e6e9ec] border-b border-[#e6e9ec]/45 pb-0.5 hover:text-[#e4501b] hover:border-[#e4501b] transition-colors"
+                          >
+                            <span>{entry.title}</span>
+                            <ArrowUpRight size={14} />
+                          </a>
+                        </div>
+                        <p className="md:col-span-5 text-[14.5px] text-[#a4aab1]">
+                          {entry.description}
+                        </p>
+                        <span className="md:col-span-2 md:text-right font-mono-tech text-[11.5px] text-[#7f868e]">
+                          {entry.tag}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ));
+            })()}
           </div>
         </div>
       </div>

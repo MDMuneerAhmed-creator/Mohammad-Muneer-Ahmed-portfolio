@@ -243,14 +243,9 @@ export function loadSavedPortfolio(): PortfolioProfile {
     return {
       ...DEFAULT_PORTFOLIO,
       ...parsed,
-      projects:
-        Array.isArray(parsed.projects) && parsed.projects.length > 0
-          ? parsed.projects
-          : DEFAULT_PORTFOLIO.projects,
-      socialLinks:
-        Array.isArray(parsed.socialLinks) && parsed.socialLinks.length > 0
-          ? parsed.socialLinks
-          : DEFAULT_PORTFOLIO.socialLinks,
+      linkedinUrl: DEFAULT_PORTFOLIO.linkedinUrl,
+      projects: DEFAULT_PORTFOLIO.projects,
+      socialLinks: DEFAULT_PORTFOLIO.socialLinks,
       chronology:
         Array.isArray(parsed.chronology) && parsed.chronology.length > 0
           ? parsed.chronology

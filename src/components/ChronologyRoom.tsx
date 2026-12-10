@@ -1,4 +1,9 @@
+import { useEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ChronologyYear } from '../types/portfolio';
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface ChronologyRoomProps {
   range: string;
@@ -6,12 +11,109 @@ interface ChronologyRoomProps {
 }
 
 export function ChronologyRoom({ range, entries }: ChronologyRoomProps) {
+  const sectionRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+
+    const mm = gsap.matchMedia();
+
+    const applyYearParallax = (intensity: number) => {
+      const yearElements = gsap.utils.toArray<HTMLElement>(
+        '.chronology-year-el',
+        section
+      );
+
+      yearElements.forEach((yearElement) => {
+        const rowElement = yearElement.closest<HTMLElement>('.chronology-row');
+        if (!rowElement) return;
+
+        // Calculate displacement per row so short rows move noticeably (~±30px on desktop)
+        // without overlapping horizontal divider lines, and tall rows glide even further
+        const getDisplacement = () => {
+          const rowHeight = rowElement.offsetHeight || 140;
+          const yearHeight = yearElement.offsetHeight || 56;
+          const available = Math.max(0, rowHeight - yearHeight);
+          const base = Math.min(48, Math.max(30, available * 0.45));
+          return Math.round(base * intensity);
+        };
+
+        gsap.fromTo(
+          yearElement,
+          { y: () => getDisplacement() },
+          {
+            y: () => -getDisplacement(),
+            ease: 'none',
+            scrollTrigger: {
+              trigger: rowElement,
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: 0.5,
+              invalidateOnRefresh: true,
+            },
+          }
+        );
+      });
+    };
+
+    mm.add(
+      {
+        isDesktop:
+          '(min-width: 1024px) and (prefers-reduced-motion: no-preference)',
+        isTablet:
+          '(min-width: 768px) and (max-width: 1023px) and (prefers-reduced-motion: no-preference)',
+        isMobile: '(max-width: 767px) and (prefers-reduced-motion: no-preference)',
+        isReduced: '(prefers-reduced-motion: reduce)',
+      },
+      (context) => {
+        const conditions = context.conditions as {
+          isDesktop?: boolean;
+          isTablet?: boolean;
+          isMobile?: boolean;
+          isReduced?: boolean;
+        };
+
+        if (conditions.isReduced) {
+          gsap.set(gsap.utils.toArray<HTMLElement>('.chronology-year-el', section), {
+            clearProps: 'transform',
+          });
+          return;
+        }
+
+        if (conditions.isDesktop) {
+          applyYearParallax(1);
+        } else if (conditions.isTablet) {
+          applyYearParallax(0.7);
+        } else if (conditions.isMobile) {
+          applyYearParallax(0.4);
+        }
+      }
+    );
+
+    let rafId = 0;
+    const resizeObserver = new ResizeObserver(() => {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        ScrollTrigger.refresh();
+      });
+    });
+    resizeObserver.observe(section);
+
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      resizeObserver.disconnect();
+      mm.revert();
+    };
+  }, [entries]);
+
   return (
     <section
+      ref={sectionRef}
       id="journey"
       data-room-section="journey"
       aria-label="Chronology"
-      className="bg-[#0d0f12] text-[#e6e9ec] border-b border-[#e6e9ec]/14"
+      className="bg-[#0d0f12] text-[#e6e9ec] border-b border-[#e6e9ec]/14 overflow-x-clip"
     >
       <div className="w-full flex flex-col lg:flex-row">
         {/* Left Sticky Rail */}
@@ -34,13 +136,10 @@ export function ChronologyRoom({ range, entries }: ChronologyRoomProps) {
                 key={group.year}
                 data-reveal
                 style={{ '--i': idx % 3 } as React.CSSProperties}
-                className="py-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-start"
+                className="chronology-row py-10 md:py-12 grid grid-cols-1 md:grid-cols-12 gap-6 items-start"
               >
                 <div className="md:col-span-4">
-                  <span
-                    data-depth="-0.03"
-                    className="inline-block text-[clamp(2.2rem,3.6vw,3.1rem)] font-normal tracking-[-0.03em] leading-none text-[#7f868e] tabular-nums"
-                  >
+                  <span className="chronology-year-el inline-block will-change-transform text-[clamp(2.6rem,4.6vw,4.1rem)] font-normal tracking-[-0.035em] leading-none text-[#7f868e] tabular-nums">
                     {group.year}
                   </span>
                 </div>

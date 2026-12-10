@@ -2,7 +2,6 @@ import { useState, useRef, useEffect } from 'react';
 import {
   ArrowUp,
   ArrowUpRight,
-  SlidersHorizontal,
   Eye,
   Download,
 } from 'lucide-react';
@@ -11,13 +10,11 @@ import { ResumeViewerModal } from './ResumeViewerModal';
 
 interface ContactRoomProps {
   profile: PortfolioProfile;
-  onOpenEditor: () => void;
   onBackToTop?: () => void;
 }
 
 export function ContactRoom({
   profile,
-  onOpenEditor,
   onBackToTop,
 }: ContactRoomProps) {
   const [isResumeMenuOpen, setIsResumeMenuOpen] = useState(false);
@@ -124,7 +121,7 @@ export function ContactRoom({
                   <div className="h-[1px] bg-[#e6e9ec]/10 my-1" />
 
                   <a
-                    href="/Mohammad_Muneer_Ahmed_Resume.pdf"
+                    href="/assets/aistudio/Mohammad_Muneer_Ahmed_Resume_988895d7.pdf"
                     download="Mohammad_Muneer_Ahmed_Resume.pdf"
                     role="menuitem"
                     onClick={() => setIsResumeMenuOpen(false)}
@@ -168,12 +165,11 @@ export function ContactRoom({
 
           <div className="flex flex-wrap items-center justify-between gap-4">
             <p className="font-mono-tech text-[11.5px] text-[#7f868e]">
-              {fullName} · {profile.colophonLocation} · Built with React and
-              Framer Motion · {profile.year}
+              {fullName} · {profile.colophonLocation} · {profile.year}
             </p>
 
-            <div className="flex items-center gap-6">
-              {onBackToTop && (
+            {onBackToTop && (
+              <div className="flex items-center gap-6">
                 <button
                   type="button"
                   onClick={onBackToTop}
@@ -182,17 +178,8 @@ export function ContactRoom({
                   <ArrowUp size={13} />
                   <span>Entrance hall</span>
                 </button>
-              )}
-
-              <button
-                type="button"
-                onClick={onOpenEditor}
-                className="inline-flex items-center gap-2 font-mono-tech text-[11.5px] text-[#a4aab1] hover:text-[#e4501b] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e4501b]"
-              >
-                <SlidersHorizontal size={13} />
-                <span>Edit portfolio info</span>
-              </button>
-            </div>
+              </div>
+            )}
           </div>
         </div>
       </section>

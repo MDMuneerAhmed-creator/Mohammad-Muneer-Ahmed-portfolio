@@ -6,10 +6,8 @@ import { GALLERY_ROOMS } from './data/defaultPortfolio';
 import {
   getRoomPath,
   loadSavedPortfolio,
-  resetPortfolioProfile,
   resolveLegacyHashRoute,
   resolveRoomFromPathname,
-  savePortfolioProfile,
 } from './utils/portfolioUtils';
 import { useMuseumMotion } from './hooks/useMuseumMotion';
 import { TopBar } from './components/TopBar';
@@ -21,16 +19,14 @@ import { ChronologyRoom } from './components/ChronologyRoom';
 import { NotesRoom } from './components/NotesRoom';
 import { StatementRoom } from './components/StatementRoom';
 import { ContactRoom } from './components/ContactRoom';
-import { ProfileEditorDrawer } from './components/ProfileEditorDrawer';
 
 export default function App() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const [profile, setProfile] = useState<PortfolioProfile>(() =>
+  const [profile] = useState<PortfolioProfile>(() =>
     loadSavedPortfolio()
   );
-  const [editorOpen, setEditorOpen] = useState(false);
 
   const fullName = [profile.firstName, profile.middleName, profile.lastName]
     .filter(Boolean)
@@ -104,16 +100,6 @@ export default function App() {
     document.title = `${fullName} · Portfolio`;
   }, [fullName]);
 
-  const handleSaveProfile = (updated: PortfolioProfile) => {
-    setProfile(updated);
-    savePortfolioProfile(updated);
-  };
-
-  const handleResetProfile = () => {
-    const restored = resetPortfolioProfile();
-    setProfile(restored);
-  };
-
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-[#0d0f12] text-[#e6e9ec]">
@@ -162,18 +148,9 @@ export default function App() {
 
           <ContactRoom
             profile={profile}
-            onOpenEditor={() => setEditorOpen(true)}
             onBackToTop={() => handleSelectRoom(GALLERY_ROOMS[0].id)}
           />
         </main>
-
-        <ProfileEditorDrawer
-          isOpen={editorOpen}
-          profile={profile}
-          onClose={() => setEditorOpen(false)}
-          onSave={handleSaveProfile}
-          onReset={handleResetProfile}
-        />
       </div>
     </MotionConfig>
   );

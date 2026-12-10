@@ -197,18 +197,29 @@
   transition: left 0.12s linear;
 }
 
-/* Portrait WebGL canvas dissolve */
-.portrait-stage .portrait-canvas {
-  opacity: 0;
-  transition: opacity 0.5s var(--ease-out);
+/* 3D layered portrait perspective stage */
+.portrait-3d-perspective {
+  perspective: 2000px;
 }
 
-.portrait-stage[data-live="true"] .portrait-canvas {
-  opacity: 1;
+.portrait-3d-scene {
+  transform-style: preserve-3d;
 }
 
-.portrait-stage[data-live="true"] .portrait-img {
-  visibility: hidden;
+.portrait-layer-bg {
+  transform: translateZ(-8px);
+}
+
+.portrait-layer-sketch {
+  transform: translateZ(0px);
+}
+
+.portrait-layer-main {
+  transform: translateZ(10px);
+}
+
+.portrait-layer-annotations {
+  transform: translateZ(15px);
 }
 
 /* External link diagonal arrow & CTA motion */
@@ -264,7 +275,13 @@
   }
 
   .sheet,
-  [data-depth] {
+  [data-depth],
+  .portrait-3d-scene,
+  .portrait-layer-bg,
+  .portrait-layer-sketch,
+  .portrait-layer-main,
+  .portrait-layer-annotations,
+  .chronology-year-el {
     transform: none !important;
   }
 

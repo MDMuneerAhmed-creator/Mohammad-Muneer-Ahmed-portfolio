@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { ArrowRight, ArrowUpRight, User } from 'lucide-react';
 import { PortfolioProfile } from '../types/portfolio';
 import { PortraitDepthCanvas } from './PortraitDepthCanvas';
-import { TiltSheet } from './TiltSheet';
 
 interface EntranceHallProps {
   profile: PortfolioProfile;
@@ -10,7 +9,7 @@ interface EntranceHallProps {
 }
 
 const HERO_PORTRAIT_PATH =
-  '/assets/aistudio/Thoughtful_Engineer_Portrait_Sketch_f3f92d58.png';
+  '/assets/aistudio/Half-Sketch_Mirror_Selfie_Portrait_536c2259.png';
 
 export function EntranceHall({ profile, onNavigateWork }: EntranceHallProps) {
   const [imgError, setImgError] = useState(false);
@@ -89,98 +88,31 @@ export function EntranceHall({ profile, onNavigateWork }: EntranceHallProps) {
           </div>
         </div>
 
-        {/* Right Gallery Canvas: Framed Portrait Plate & Callout */}
-        <div className="flex-1 relative px-5 md:px-10 lg:px-14 py-8 lg:py-10 flex items-center justify-center overflow-hidden">
-          <TiltSheet className="w-full max-w-[780px]">
-            <figure className="relative w-full flex items-center justify-end pr-0 md:pr-8">
-              {/* Callout Left: BUILDER pointing from dark canvas onto portrait */}
-              <div
-                aria-hidden="true"
-                data-depth="-0.05"
-                className="hidden sm:flex flex-col items-start mr-2 md:mr-4 -mt-20 z-20 pointer-events-none select-none"
-              >
-                <svg
-                  width="22"
-                  height="16"
-                  viewBox="0 0 22 16"
-                  fill="none"
-                  className="text-[#7f868e] mb-1.5 ml-6"
-                >
-                  <rect
-                    x="0.75"
-                    y="0.75"
-                    width="20.5"
-                    height="14.5"
-                    stroke="currentColor"
-                    strokeWidth="1"
-                  />
-                  <line
-                    x1="0.75"
-                    y1="5"
-                    x2="21.25"
-                    y2="5"
-                    stroke="currentColor"
-                    strokeWidth="1"
-                  />
-                  <line
-                    x1="4"
-                    y1="9"
-                    x2="13"
-                    y2="9"
-                    stroke="currentColor"
-                    strokeWidth="1"
-                  />
-                </svg>
-                <span className="font-mono-tech text-[10.5px] tracking-[0.14em] text-[#7f868e]">
-                  {profile.portraitCalloutLeft}
+        {/* Right Gallery Canvas: 4-Layer 3D Depth Portrait */}
+        <div className="flex-1 relative px-5 md:px-10 lg:px-12 pt-5 pb-0 lg:pt-6 lg:pb-0 flex items-end justify-center lg:justify-end overflow-hidden min-h-[420px] sm:min-h-[540px] lg:min-h-[calc(100svh-104px)]">
+          <figure className="relative w-full h-full flex items-end justify-center lg:justify-end">
+            {!imgError ? (
+              <PortraitDepthCanvas
+                src={HERO_PORTRAIT_PATH}
+                alt={`${profile.firstName} ${profile.middleName} ${profile.lastName}, editorial half-sketch mirror selfie portrait holding a smartphone.`}
+                leftLabel={profile.portraitCalloutLeft}
+                rightLabel={profile.portraitCalloutRight}
+                yearTag="Portrait, 2026"
+                onImageError={() => setImgError(true)}
+              />
+            ) : (
+              <div className="relative z-10 w-full max-w-[540px] aspect-[1287/1222] border border-[#e6e9ec]/16 flex flex-col items-center justify-center gap-3 text-[#a4aab1]">
+                <User size={40} strokeWidth={1.25} />
+                <span className="font-mono-tech text-xs">
+                  {profile.firstName} {profile.middleName} {profile.lastName}
                 </span>
-                <svg
-                  width="148"
-                  height="112"
-                  viewBox="0 0 148 112"
-                  fill="none"
-                  className="mt-1 ml-10 text-[#e6e9ec]/30"
-                >
-                  <line
-                    x1="0"
-                    y1="0"
-                    x2="138"
-                    y2="104"
-                    stroke="currentColor"
-                    strokeWidth="1"
-                  />
-                  <circle cx="138" cy="104" r="2.2" fill="currentColor" />
-                </svg>
               </div>
+            )}
 
-              {/* Offset paper plate + Three.js Depth Portrait Card */}
-              <div className="relative w-full max-w-[460px] aspect-[3/4]">
-                <div
-                  aria-hidden="true"
-                  data-depth="0.10"
-                  className="hidden md:block absolute -right-7 -bottom-7 w-[58%] h-[68%] bg-[#e6e3dd] pointer-events-none"
-                />
-                {!imgError ? (
-                  <PortraitDepthCanvas
-                    src={HERO_PORTRAIT_PATH}
-                    alt={`${profile.firstName} ${profile.middleName} ${profile.lastName}, editorial pencil-sketch portrait leaning on a railing.`}
-                    onImageError={() => setImgError(true)}
-                  />
-                ) : (
-                  <div className="relative z-10 w-full h-full bg-[#f1efeb] border border-[#141311]/16 flex flex-col items-center justify-center gap-3 text-[#4a4743]">
-                    <User size={40} strokeWidth={1.25} />
-                    <span className="font-mono-tech text-xs">
-                      {profile.firstName} {profile.middleName} {profile.lastName}
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              <figcaption className="sr-only">
-                {profile.portraitCaption}
-              </figcaption>
-            </figure>
-          </TiltSheet>
+            <figcaption className="sr-only">
+              {profile.portraitCaption}
+            </figcaption>
+          </figure>
         </div>
       </div>
 

@@ -89,6 +89,7 @@ export interface AlsoOnlineItem {
   url: string;
   description: string;
   tag: string;
+  collection?: string;
 }
 
 export interface ChronologyMilestone {
