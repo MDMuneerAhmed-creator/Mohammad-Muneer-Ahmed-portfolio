@@ -3,12 +3,14 @@ import { motion, AnimatePresence } from 'motion/react';
 import { X, Download, ExternalLink, Loader2 } from 'lucide-react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import {
+  CANONICAL_RESUME_PDF_PATH,
+  RESUME_DOWNLOAD_FILENAME,
+} from '../utils/portfolioUtils';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
-export const EXACT_RESUME_PDF_PATH =
-  '/assets/aistudio/Mohammad_Muneer_Ahmed_Resume_988895d7.pdf';
-export const RESUME_DOWNLOAD_FILENAME = 'Mohammad_Muneer_Ahmed_Resume.pdf';
+export const EXACT_RESUME_PDF_PATH = CANONICAL_RESUME_PDF_PATH;
 
 interface PdfLinkOverlay {
   id: string;

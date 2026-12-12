@@ -32,16 +32,22 @@ export function NotesRoom({ intro, notes }: NotesRoomProps) {
 
         {/* Right Column */}
         <div className="flex-1 px-5 md:px-10 lg:px-14 py-12 lg:py-[var(--room-pad)]">
-          <p
-            data-reveal
-            className="text-[17px] leading-[1.6] text-[#e6e9ec] max-w-[44ch] mb-10"
-          >
-            {intro}
-          </p>
+          <div className="flex flex-wrap items-baseline justify-between gap-4 mb-10">
+            <p
+              data-reveal
+              className="text-[17px] leading-[1.6] text-[#e6e9ec] max-w-[44ch]"
+            >
+              {intro}
+            </p>
+            <span className="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#7f868e]">
+              Index · {String(notes.length).padStart(2, '0')} entries
+            </span>
+          </div>
 
           <ul className="divide-y divide-[#e6e9ec]/14 border-t border-b border-[#e6e9ec]/14">
             {notes.map((note, idx) => {
               const isSelected = selectedNoteId === note.id;
+              const entryNum = String(idx + 1).padStart(2, '0');
               return (
                 <li
                   key={note.id}
@@ -56,13 +62,24 @@ export function NotesRoom({ intro, notes }: NotesRoomProps) {
                         prev === note.id ? null : note.id
                       )
                     }
-                    className={`group w-full py-7 text-left grid grid-cols-1 md:grid-cols-12 gap-4 items-baseline cursor-pointer transition-colors hover:bg-[#e6e9ec]/[0.04] px-2 -mx-2 focus-visible:outline-2 focus-visible:outline-[#e4501b] ${
-                      isSelected ? 'bg-[#e6e9ec]/[0.04]' : ''
+                    className={`group w-full py-7 text-left grid grid-cols-1 md:grid-cols-12 gap-4 items-baseline cursor-pointer transition-colors hover:bg-[#e6e9ec]/[0.04] px-3 -mx-3 border-l-2 focus-visible:outline-2 focus-visible:outline-[#e4501b] ${
+                      isSelected
+                        ? 'bg-[#e6e9ec]/[0.04] border-[#e4501b]'
+                        : 'border-transparent hover:border-[#e4501b]/50'
                     }`}
                   >
-                    <div className="md:col-span-3 font-mono-tech text-[11.5px] text-[#7f868e]">
-                      <span className="block text-[#a4aab1]">{note.topic}</span>
-                      <span className="block mt-0.5">{note.status}</span>
+                    <div className="md:col-span-3 flex items-baseline gap-3 font-mono-tech text-[11.5px] text-[#7f868e]">
+                      <span className="tabular-nums text-[#e4501b] shrink-0">
+                        {entryNum}
+                      </span>
+                      <div>
+                        <span className="block text-[#a4aab1] uppercase tracking-[0.06em]">
+                          {note.topic}
+                        </span>
+                        <span className="block mt-0.5 text-[#7f868e]">
+                          {note.status}
+                        </span>
+                      </div>
                     </div>
                     <div className="md:col-span-5">
                       <h3

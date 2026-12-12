@@ -155,7 +155,7 @@ export function TopBar({
       <header
         data-tone={metrics.activeRoom.theme}
         data-scrolled={metrics.scrolled ? 'true' : undefined}
-        className={`fixed top-0 left-0 right-0 z-40 h-[60px] px-5 md:px-10 grid grid-cols-[1fr_auto] lg:grid-cols-[1fr_auto_1fr] items-center border-b transition-[color,background-color,border-color] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        className={`fixed top-0 left-0 right-0 z-40 h-[60px] px-5 md:px-10 grid grid-cols-[1fr_auto] lg:grid-cols-[1fr_auto_1fr] gap-2 items-center border-b transition-[color,background-color,border-color] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] ${
           isDark ? 'text-[#e6e9ec]' : 'text-[#141311]'
         } ${
           metrics.scrolled
@@ -239,7 +239,7 @@ export function TopBar({
             onClick={() => setMenuOpen((prev) => !prev)}
             aria-expanded={menuOpen}
             aria-controls="rooms-panel"
-            className="lg:hidden py-2.5 text-[15px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e4501b]"
+            className="lg:hidden min-h-[44px] px-2 -mr-2 text-[15px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e4501b]"
           >
             {menuOpen ? 'Close' : 'Rooms'}
           </button>

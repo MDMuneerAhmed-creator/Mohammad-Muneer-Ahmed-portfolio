@@ -403,3 +403,118 @@ export function computeRoomScrollDuration(distancePx: number): number {
   if (!Number.isFinite(distancePx) || distancePx <= 0) return 0.42;
   return Math.min(0.95, Math.max(0.45, Math.round((distancePx / 3800) * 100) / 100));
 }
+
+export const CANONICAL_RESUME_PDF_PATH = '/Mohammad_Muneer_Ahmed_Resume.pdf';
+export const RESUME_DOWNLOAD_FILENAME = 'Mohammad_Muneer_Ahmed_Resume.pdf';
+
+export interface PortraitParallaxFrame {
+  rotateX: number;
+  rotateY: number;
+  bgX: number;
+  bgY: number;
+  sketchX: number;
+  sketchY: number;
+  portraitX: number;
+  portraitY: number;
+  annotationX: number;
+  annotationY: number;
+}
+
+export const HERO_PORTRAIT_PARALLAX_CONFIG = {
+  perspectivePx: 2000,
+  maxRotateYDeg: 1.6,
+  maxRotateXDeg: 1.2,
+  maxBgTranslatePx: { x: 7, y: 5 },
+  maxSketchTranslatePx: { x: 3.5, y: 2.5 },
+  maxPortraitTranslatePx: { x: 4.5, y: 3.5 },
+  maxAnnotationTranslatePx: { x: 7.5, y: 5.5 },
+  bgDepthPx: -14,
+  sketchDepthPx: -2,
+  portraitDepthPx: 12,
+  annotationDepthPx: 20,
+} as const;
+
+/**
+ * Maps normalized cursor coordinates [-1, 1] and viewport intensity scalar
+ * to 4-layer counter-parallax transforms matching the hero GSAP composition.
+ */
+export function computeHeroPortraitParallax(
+  normX: number,
+  normY: number,
+  intensity = 1
+): PortraitParallaxFrame {
+  const clampNorm = (v: number) =>
+    Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0;
+  const nx = clampNorm(normX);
+  const ny = clampNorm(normY);
+  const k = Number.isFinite(intensity) ? Math.max(0, Math.min(1, intensity)) : 1;
+
+  const {
+    maxRotateYDeg,
+    maxRotateXDeg,
+    maxBgTranslatePx,
+    maxSketchTranslatePx,
+    maxPortraitTranslatePx,
+    maxAnnotationTranslatePx,
+  } = HERO_PORTRAIT_PARALLAX_CONFIG;
+
+  const cleanZero = (n: number) => (Object.is(n, -0) ? 0 : n);
+  const round3 = (n: number) => cleanZero(Number(n.toFixed(3)));
+
+  return {
+    rotateY: round3(nx * maxRotateYDeg * k),
+    rotateX: round3(-ny * maxRotateXDeg * k),
+    bgX: round3(-nx * maxBgTranslatePx.x * k),
+    bgY: round3(-ny * maxBgTranslatePx.y * k),
+    sketchX: round3(-nx * maxSketchTranslatePx.x * k),
+    sketchY: round3(-ny * maxSketchTranslatePx.y * k),
+    portraitX: round3(nx * maxPortraitTranslatePx.x * k),
+    portraitY: round3(ny * maxPortraitTranslatePx.y * k),
+    annotationX: round3(nx * maxAnnotationTranslatePx.x * k),
+    annotationY: round3(ny * maxAnnotationTranslatePx.y * k),
+  };
+}
+
+/**
+ * Validates an optional deployment origin (e.g. VITE_SITE_URL) and rejects
+ * empty strings, placeholders, loopback hosts, and temporary preview domains.
+ */
+export function resolveProductionSiteOrigin(
+  rawSiteUrl?: string | null
+): string | null {
+  const trimmed = rawSiteUrl?.trim();
+  if (!trimmed) return null;
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return null;
+    }
+
+    const host = parsed.hostname.toLowerCase();
+    if (
+      !host ||
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '0.0.0.0' ||
+      host === '::1' ||
+      host === '[::1]' ||
+      host.endsWith('.local') ||
+      host.startsWith('ais-dev-') ||
+      host.startsWith('ais-pre-')
+    ) {
+      return null;
+    }
+
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
+
+export function buildCanonicalUrl(siteOrigin: string, pathname: string): string {
+  const cleanOrigin = siteOrigin.replace(/\/+$/, '');
+  const cleanPath =
+    !pathname || pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
+  return `${cleanOrigin}${cleanPath.startsWith('/') ? cleanPath : `/${cleanPath}`}`;
+}

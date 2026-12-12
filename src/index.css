@@ -207,19 +207,19 @@
 }
 
 .portrait-layer-bg {
-  transform: translateZ(-8px);
+  transform: translate3d(0px, 0px, -14px);
 }
 
 .portrait-layer-sketch {
-  transform: translateZ(0px);
+  transform: translate3d(0px, 0px, -2px);
 }
 
 .portrait-layer-main {
-  transform: translateZ(10px);
+  transform: translate3d(0px, 0px, 12px);
 }
 
 .portrait-layer-annotations {
-  transform: translateZ(15px);
+  transform: translate3d(0px, 0px, 20px);
 }
 
 /* External link diagonal arrow & CTA motion */

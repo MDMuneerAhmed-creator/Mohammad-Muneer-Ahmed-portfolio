@@ -54,7 +54,6 @@ export const DEFAULT_PORTFOLIO: PortfolioProfile = {
       label: 'LinkedIn',
       url: 'https://www.linkedin.com/in/mohammad-muneer-ahmed',
     },
-    { label: 'LeetCode', url: 'https://leetcode.com' },
     { label: 'Email', url: 'mailto:muneermohammadahmed@gmail.com' },
   ],
   projects: [

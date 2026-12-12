@@ -4,9 +4,11 @@ import { MotionConfig } from 'motion/react';
 import { PortfolioProfile, RoomDefinition, RoomId } from './types/portfolio';
 import { GALLERY_ROOMS } from './data/defaultPortfolio';
 import {
+  buildCanonicalUrl,
   getRoomPath,
   loadSavedPortfolio,
   resolveLegacyHashRoute,
+  resolveProductionSiteOrigin,
   resolveRoomFromPathname,
 } from './utils/portfolioUtils';
 import { useMuseumMotion } from './hooks/useMuseumMotion';
@@ -99,6 +101,39 @@ export default function App() {
   useEffect(() => {
     document.title = `${fullName} · Portfolio`;
   }, [fullName]);
+
+  useEffect(() => {
+    const siteOrigin = resolveProductionSiteOrigin(
+      import.meta.env.VITE_SITE_URL as string | undefined
+    );
+
+    const existingCanonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    const existingOgUrl = document.querySelector<HTMLMetaElement>('meta[property="og:url"]');
+
+    if (!siteOrigin) {
+      existingCanonical?.remove();
+      existingOgUrl?.remove();
+      return;
+    }
+
+    const canonicalUrl = buildCanonicalUrl(siteOrigin, location.pathname);
+
+    let canonicalEl = existingCanonical;
+    if (!canonicalEl) {
+      canonicalEl = document.createElement('link');
+      canonicalEl.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonicalEl);
+    }
+    canonicalEl.setAttribute('href', canonicalUrl);
+
+    let ogUrlEl = existingOgUrl;
+    if (!ogUrlEl) {
+      ogUrlEl = document.createElement('meta');
+      ogUrlEl.setAttribute('property', 'og:url');
+      document.head.appendChild(ogUrlEl);
+    }
+    ogUrlEl.setAttribute('content', canonicalUrl);
+  }, [location.pathname]);
 
   return (
     <MotionConfig reducedMotion="user">

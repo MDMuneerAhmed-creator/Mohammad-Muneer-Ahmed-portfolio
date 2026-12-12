@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { lazy, Suspense, useState, useRef, useEffect } from 'react';
 import {
   ArrowUp,
   ArrowUpRight,
@@ -6,7 +6,16 @@ import {
   Download,
 } from 'lucide-react';
 import { PortfolioProfile } from '../types/portfolio';
-import { ResumeViewerModal } from './ResumeViewerModal';
+import {
+  CANONICAL_RESUME_PDF_PATH,
+  RESUME_DOWNLOAD_FILENAME,
+} from '../utils/portfolioUtils';
+
+const ResumeViewerModal = lazy(() =>
+  import('./ResumeViewerModal').then((m) => ({
+    default: m.ResumeViewerModal,
+  }))
+);
 
 interface ContactRoomProps {
   profile: PortfolioProfile;
@@ -51,7 +60,7 @@ export function ContactRoom({
         <div className="max-w-[780px] pt-10">
           <h2
             data-reveal
-            className="text-[clamp(2.8rem,6.5vw,5.4rem)] font-normal tracking-[-0.035em] leading-[0.98] text-[#e6e9ec] text-balance"
+            className="text-[clamp(2.2rem,6.5vw,5.4rem)] font-normal tracking-[-0.035em] leading-[0.98] text-[#e6e9ec] text-balance"
           >
             {profile.contactHeadline}
           </h2>
@@ -96,7 +105,7 @@ export function ContactRoom({
               {/* View / Download Options Popup */}
               {isResumeMenuOpen && (
                 <div
-                  className="absolute left-0 sm:left-auto sm:right-0 top-full mt-2 z-30 min-w-[220px] bg-[#14171d] border border-[#e6e9ec]/25 shadow-2xl py-1.5 backdrop-blur-md animate-in fade-in slide-in-from-top-1 duration-150"
+                  className="absolute left-0 sm:left-auto sm:right-0 top-full mt-2 z-30 min-w-[220px] bg-[#14171d] border border-[#e6e9ec]/20 shadow-2xl py-1.5"
                   role="menu"
                   aria-orientation="vertical"
                 >
@@ -121,8 +130,8 @@ export function ContactRoom({
                   <div className="h-[1px] bg-[#e6e9ec]/10 my-1" />
 
                   <a
-                    href="/assets/aistudio/Mohammad_Muneer_Ahmed_Resume_988895d7.pdf"
-                    download="Mohammad_Muneer_Ahmed_Resume.pdf"
+                    href={CANONICAL_RESUME_PDF_PATH}
+                    download={RESUME_DOWNLOAD_FILENAME}
                     role="menuitem"
                     onClick={() => setIsResumeMenuOpen(false)}
                     className="w-full text-left px-4 py-2.5 flex items-center gap-3 text-[13.5px] text-[#e6e9ec] hover:bg-[#e4501b] hover:text-white transition-colors cursor-pointer group"
@@ -184,11 +193,15 @@ export function ContactRoom({
         </div>
       </section>
 
-      {/* Full Resume Viewer Modal */}
-      <ResumeViewerModal
-        isOpen={isViewerModalOpen}
-        onClose={() => setIsViewerModalOpen(false)}
-      />
+      {/* Full Resume Viewer Modal (code-split on demand) */}
+      {isViewerModalOpen && (
+        <Suspense fallback={null}>
+          <ResumeViewerModal
+            isOpen={isViewerModalOpen}
+            onClose={() => setIsViewerModalOpen(false)}
+          />
+        </Suspense>
+      )}
     </>
   );
 }

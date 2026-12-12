@@ -242,25 +242,27 @@ export function EngineeringRoom({ lead, disciplines }: EngineeringRoomProps) {
                   <span className="font-mono-tech text-[11.5px] text-[#4a4743]">
                     document processing · astha resume parser & ATS evaluation (simulation)
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <button
                       type="button"
+                      aria-pressed={resumeProfile === 'junior'}
                       onClick={() => runAsthaSimulation('junior')}
-                      className={`px-3 py-1 font-mono-tech text-[11px] border transition-colors cursor-pointer ${
+                      className={`px-3 py-1.5 font-mono-tech text-[11px] border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e4501b] ${
                         resumeProfile === 'junior'
                           ? 'bg-[#141311] text-[#f1efeb] border-[#141311]'
-                          : 'bg-transparent text-[#69655e] border-[#141311]/20 hover:border-[#141311]/60'
+                          : 'bg-transparent text-[#69655e] border-[#141311]/20 hover:border-[#e4501b]/70 hover:text-[#141311]'
                       }`}
                     >
                       Junior Profile
                     </button>
                     <button
                       type="button"
+                      aria-pressed={resumeProfile === 'senior'}
                       onClick={() => runAsthaSimulation('senior')}
-                      className={`px-3 py-1 font-mono-tech text-[11px] border transition-colors cursor-pointer ${
+                      className={`px-3 py-1.5 font-mono-tech text-[11px] border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e4501b] ${
                         resumeProfile === 'senior'
                           ? 'bg-[#141311] text-[#f1efeb] border-[#141311]'
-                          : 'bg-transparent text-[#69655e] border-[#141311]/20 hover:border-[#141311]/60'
+                          : 'bg-transparent text-[#69655e] border-[#141311]/20 hover:border-[#e4501b]/70 hover:text-[#141311]'
                       }`}
                     >
                       Senior Profile
@@ -268,8 +270,8 @@ export function EngineeringRoom({ lead, disciplines }: EngineeringRoomProps) {
                   </div>
                 </div>
 
-                <div className="bg-[#e9e6df] p-5 border border-[#141311]/14 font-mono-tech text-[12px] text-[#141311] space-y-3">
-                  <div className="flex items-center justify-between pb-2 border-b border-[#141311]/12">
+                <div className="bg-[#e9e6df] p-4 sm:p-5 border border-[#141311]/14 font-mono-tech text-[12px] text-[#141311] space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#141311]/12">
                     <span>Target Role: Full-Stack AI Engineer</span>
                     <span className="text-[#e4501b]">
                       {isParsing ? 'Processing telemetry...' : 'Analysis complete (185ms simulation)'}
@@ -326,11 +328,12 @@ export function EngineeringRoom({ lead, disciplines }: EngineeringRoomProps) {
                       <button
                         key={g}
                         type="button"
+                        aria-pressed={selectedGesture === g}
                         onClick={() => runSignSimulation(g)}
-                        className={`px-2.5 py-1 font-mono-tech text-[11px] border transition-colors cursor-pointer uppercase ${
+                        className={`px-3 py-1.5 font-mono-tech text-[11px] border transition-colors cursor-pointer uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e4501b] ${
                           selectedGesture === g
                             ? 'bg-[#141311] text-[#f1efeb] border-[#141311]'
-                            : 'bg-transparent text-[#69655e] border-[#141311]/20 hover:border-[#141311]/60'
+                            : 'bg-transparent text-[#69655e] border-[#141311]/20 hover:border-[#e4501b]/70 hover:text-[#141311]'
                         }`}
                       >
                         {g}
@@ -339,8 +342,8 @@ export function EngineeringRoom({ lead, disciplines }: EngineeringRoomProps) {
                   </div>
                 </div>
 
-                <div className="bg-[#e9e6df] p-5 border border-[#141311]/14 font-mono-tech text-[12px] text-[#141311] space-y-3">
-                  <div className="flex items-center justify-between pb-2 border-b border-[#141311]/12">
+                <div className="bg-[#e9e6df] p-4 sm:p-5 border border-[#141311]/14 font-mono-tech text-[12px] text-[#141311] space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#141311]/12">
                     <span>Model: TensorFlow.js CNN Landmark Classifier (30 FPS)</span>
                     <span className="text-[#e4501b]">
                       {isClassifying ? 'Evaluating joint coordinates...' : `Confidence: ${confidence}%`}

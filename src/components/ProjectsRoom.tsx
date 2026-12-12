@@ -119,25 +119,29 @@ export function ProjectsRoom({
 
         {/* Right Column: Project Monographs grouped by Collection */}
         <div className="flex-1 px-5 md:px-10 lg:px-14 py-12 lg:py-[var(--room-pad)] space-y-24">
-          {collectionEntries.map(([collectionName, colProjects]) => {
+          {collectionEntries.map(([collectionName, colProjects], colIdx) => {
             const sample = colProjects[0];
             const colNum = sample?.collectionNumber || '01';
             const colSub = sample?.collectionSubtitle || '';
 
             return (
-              <div key={collectionName} className="space-y-16 first:space-y-16">
+              <div
+                key={collectionName}
+                className={`space-y-16 ${
+                  colIdx > 0 ? 'border-t border-[#e6e9ec]/20 pt-16' : ''
+                }`}
+              >
                 {/* Collection Entrance Header */}
-                <div className="border-t border-[#e6e9ec]/25 pt-10 pb-6 space-y-2.5 first:border-t-0 first:pt-0">
-                  <span className="font-mono-tech text-[11.5px] uppercase tracking-[0.2em] text-[#7f868e]">
+                <div className="pb-6 border-b border-[#e6e9ec]/14 space-y-2.5">
+                  <span className="font-mono-tech text-[11.5px] uppercase tracking-[0.18em] text-[#e4501b]">
                     COLLECTION {colNum}
                   </span>
-                  <h3 className="text-[clamp(2rem,3.5vw,3rem)] font-normal tracking-[-0.03em] leading-[1.05] text-[#e6e9ec]">
+                  <h3 className="text-[clamp(1.85rem,3.5vw,3rem)] font-normal tracking-[-0.03em] leading-[1.05] text-[#e6e9ec]">
                     {collectionName}
                   </h3>
                   <p className="text-[16px] text-[#a4aab1] max-w-[65ch]">
                     {colSub}
                   </p>
-                  <div className="w-full h-[1px] bg-[#e6e9ec]/15 mt-5" />
                 </div>
 
               {colProjects.map((project) => {
@@ -146,7 +150,7 @@ export function ProjectsRoom({
                   <article
                     key={project.id}
                     id={project.id}
-                    className="scroll-mt-[84px] pt-8 border-t border-[#e6e9ec]/20 first:pt-0 first:border-t-0"
+                    className="scroll-mt-[84px] pt-10 border-t border-[#e6e9ec]/14 first:pt-0 first:border-t-0"
                   >
                     {/* Monograph Header */}
                     <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
@@ -154,12 +158,12 @@ export function ProjectsRoom({
                         <p className="font-mono-tech text-[11.5px] uppercase tracking-[0.14em] text-[#e4501b]">
                           Exhibit {String(globalIdx + 1).padStart(2, '0')}
                         </p>
-                        <h3
+                        <h4
                           data-reveal
-                          className="text-[clamp(2.2rem,4vw,3.4rem)] font-normal tracking-[-0.03em] leading-[1.05] text-[#e6e9ec]"
+                          className="text-[clamp(2rem,4vw,3.4rem)] font-normal tracking-[-0.03em] leading-[1.05] text-[#e6e9ec]"
                         >
                           {project.title}
-                        </h3>
+                        </h4>
                       </div>
                       <div className="md:col-span-6 space-y-3">
                       <p
@@ -311,9 +315,9 @@ export function ProjectsRoom({
                       <p className="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#e4501b]">
                         {project.planned.eyebrow}
                       </p>
-                      <h4 className="mt-2 text-[19px] font-normal tracking-tight text-[#e6e9ec]">
+                      <h5 className="mt-2 text-[19px] font-normal tracking-tight text-[#e6e9ec]">
                         {project.planned.title}
-                      </h4>
+                      </h5>
                       <p className="mt-2 text-[15px] leading-[1.6] text-[#a4aab1] max-w-[65ch]">
                         {project.planned.description}
                       </p>

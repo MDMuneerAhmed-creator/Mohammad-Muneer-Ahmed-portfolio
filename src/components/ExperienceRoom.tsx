@@ -98,7 +98,7 @@ export function ExperienceRoom({
                 style={{ '--i': idx % 2 } as React.CSSProperties}
                 className="pb-6 border-b border-[#e6e9ec]/14"
               >
-                <div className="flex items-baseline justify-between gap-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                   <h4 className="text-[19px] font-normal tracking-tight text-[#e6e9ec] leading-snug">
                     {item.title}
                   </h4>

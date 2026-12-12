@@ -9,7 +9,7 @@ interface EntranceHallProps {
 }
 
 const HERO_PORTRAIT_PATH =
-  '/assets/aistudio/Half-Sketch_Mirror_Selfie_Portrait_536c2259.png';
+  '/assets/aistudio/Half-Sketch_Mirror_Selfie_Portrait_536c2259.webp';
 
 export function EntranceHall({ profile, onNavigateWork }: EntranceHallProps) {
   const [imgError, setImgError] = useState(false);
@@ -27,7 +27,7 @@ export function EntranceHall({ profile, onNavigateWork }: EntranceHallProps) {
           <div className="pt-2 lg:pt-6">
             <h1
               data-reveal
-              className="text-[clamp(3.1rem,5.4vw,5.4rem)] font-medium tracking-[-0.04em] leading-[0.94] text-[#e6e9ec] text-balance"
+              className="text-[clamp(2.35rem,5.4vw,5.4rem)] font-medium tracking-[-0.04em] leading-[0.94] text-[#e6e9ec] text-balance"
             >
               <span className="block">{profile.firstName}</span>
               {profile.middleName && (

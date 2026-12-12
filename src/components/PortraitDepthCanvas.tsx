@@ -1,6 +1,10 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import {
+  computeHeroPortraitParallax,
+  HERO_PORTRAIT_PARALLAX_CONFIG,
+} from '../utils/portfolioUtils';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -15,9 +19,10 @@ interface PortraitDepthCanvasProps {
 
 /**
  * Interactive 4-layer CSS 3D depth portrait calibrated for the 1287x1222
- * half-sketch mirror selfie transparent PNG cutout with restrained pointer
- * tracking (±0.8deg X, ±1deg Y, ±4px/±3px max translation), shoulder-anchored
- * technical annotations, and staggered ScrollTrigger entrance.
+ * half-sketch mirror selfie transparent PNG cutout with framed dark architectural
+ * backdrop (bg-[#171b21], outer/inner borders, corner markings), technical
+ * drafting grid, GSAP quickTo pointer parallax (0.8s power2.out), and staggered
+ * ScrollTrigger entrance.
  */
 export function PortraitDepthCanvas({
   src,
@@ -57,18 +62,38 @@ export function PortraitDepthCanvas({
     ).matches;
 
     const ctx = gsap.context(() => {
-      // Lock 3D depth separation cleanly with fixed scale: 1
+      // Establish 4-layer 3D architectural depth separation with fixed scale: 1
       gsap.set(scene, {
         transformStyle: 'preserve-3d',
-        transformPerspective: 2000,
+        transformPerspective: HERO_PORTRAIT_PARALLAX_CONFIG.perspectivePx,
         rotationX: 0,
         rotationY: 0,
         scale: 1,
       });
-      gsap.set(bgPanelRef.current, { x: 0, y: 0, z: -8, scale: 1 });
-      gsap.set(sketchLayerRef.current, { x: 0, y: 0, z: 0, scale: 1 });
-      gsap.set(portraitLayerRef.current, { x: 0, y: 0, z: 10, scale: 1 });
-      gsap.set(annotationsRef.current, { x: 0, y: 0, z: 15, scale: 1 });
+      gsap.set(bgPanelRef.current, {
+        x: 0,
+        y: 0,
+        z: HERO_PORTRAIT_PARALLAX_CONFIG.bgDepthPx,
+        scale: 1,
+      });
+      gsap.set(sketchLayerRef.current, {
+        x: 0,
+        y: 0,
+        z: HERO_PORTRAIT_PARALLAX_CONFIG.sketchDepthPx,
+        scale: 1,
+      });
+      gsap.set(portraitLayerRef.current, {
+        x: 0,
+        y: 0,
+        z: HERO_PORTRAIT_PARALLAX_CONFIG.portraitDepthPx,
+        scale: 1,
+      });
+      gsap.set(annotationsRef.current, {
+        x: 0,
+        y: 0,
+        z: HERO_PORTRAIT_PARALLAX_CONFIG.annotationDepthPx,
+        scale: 1,
+      });
 
       const builderLine = builderLineRef.current;
       const engineerLine = engineerLineRef.current;
@@ -111,20 +136,20 @@ export function PortraitDepthCanvas({
         defaults: { ease: 'power2.out' },
       });
 
-      // 1. Background architectural panel reveals
+      // 1. Dark rectangular gallery box enters
       tl.fromTo(
         bgPanelRef.current,
         { opacity: 0 },
-        { opacity: 1, duration: 0.65 }
+        { opacity: 1, duration: 0.6 }
       )
-        // 2. Subtle architectural drafting ticks enter
+        // 2. Technical frame & drafting marks reveal
         .fromTo(
           sketchLayerRef.current,
           { opacity: 0 },
           { opacity: 1, duration: 0.5 },
           '-=0.35'
         )
-        // 3. Left shoulder graphite sketch area reveals first
+        // 3. Left shoulder graphite sketch area reveals
         .fromTo(
           sketchRevealRef.current,
           {
@@ -193,10 +218,10 @@ export function PortraitDepthCanvas({
         tl.play();
       }
 
-      // Ultra-subtle pointer-driven 3D parallax scoped exclusively to the portrait area
+      // Original GSAP quickTo 4-layer counter-parallax scoped to the portrait canvas
       let cleanupPointer = () => {};
       if (canHoverFine) {
-        const getIntensity = () => (window.innerWidth >= 1024 ? 1 : 0.6);
+        const getIntensity = () => (window.innerWidth >= 1024 ? 1 : 0.65);
 
         const qRotateY = gsap.quickTo(scene, 'rotationY', {
           duration: 0.8,
@@ -243,34 +268,30 @@ export function PortraitDepthCanvas({
           ease: 'power2.out',
         });
 
-        const clamp = (v: number) => Math.max(-1, Math.min(1, v));
-
         const onPointerMove = (e: PointerEvent) => {
           if (e.pointerType === 'touch') return;
           const r = stage.getBoundingClientRect();
           if (r.width === 0 || r.height === 0) return;
           const cx = r.left + r.width * 0.5;
           const cy = r.top + r.height * 0.5;
-          const normX = clamp((e.clientX - cx) / (r.width * 0.5));
-          const normY = clamp((e.clientY - cy) / (r.height * 0.5));
-          const k = getIntensity();
+          const normX = (e.clientX - cx) / (r.width * 0.5);
+          const normY = (e.clientY - cy) / (r.height * 0.5);
+          const frame = computeHeroPortraitParallax(normX, normY, getIntensity());
 
-          // Max ±1deg horizontal (rotateY), ±0.8deg vertical (rotateX)
-          qRotateY(normX * 1 * k);
-          qRotateX(-normY * 0.8 * k);
+          qRotateY(frame.rotateY);
+          qRotateX(frame.rotateX);
 
-          // Restrained parallax bounded within ±4px X and ±3px Y
-          qBgX(-normX * 2.8 * k);
-          qBgY(-normY * 2 * k);
+          qBgX(frame.bgX);
+          qBgY(frame.bgY);
 
-          qSketchX(-normX * 1 * k);
-          qSketchY(-normY * 0.8 * k);
+          qSketchX(frame.sketchX);
+          qSketchY(frame.sketchY);
 
-          qPortraitX(normX * 2.4 * k);
-          qPortraitY(normY * 1.8 * k);
+          qPortraitX(frame.portraitX);
+          qPortraitY(frame.portraitY);
 
-          qAnnX(normX * 4 * k);
-          qAnnY(normY * 3 * k);
+          qAnnX(frame.annotationX);
+          qAnnY(frame.annotationY);
         };
 
         const onPointerLeave = () => {
@@ -314,20 +335,25 @@ export function PortraitDepthCanvas({
       {/* Aspect-locked stage matching Half-Sketch_Mirror_Selfie_Portrait_536c2259.png (1287x1222), ~85-90% container height */}
       <div
         ref={sceneRef}
-        className="portrait-3d-scene relative w-full max-w-[360px] sm:max-w-[480px] md:max-w-[540px] lg:w-auto lg:h-[clamp(480px,76svh,710px)] lg:max-w-full aspect-[1287/1222]"
+        className="portrait-3d-scene relative w-full h-auto max-w-[360px] sm:max-w-[480px] md:max-w-[540px] lg:max-w-[min(100%,calc(clamp(480px,76svh,710px)*1287/1222))] aspect-[1287/1222]"
       >
-        {/* LAYER 1: Background geometric panel (translateZ(-8px)) — silhouette extends beyond */}
+        {/* LAYER 1: Subtle rectangular breakout backdrop (~55% x 57%, ear-level top, slightly right of center, translateZ(-14px)) */}
         <div
           ref={bgPanelRef}
           aria-hidden="true"
-          className="portrait-layer-bg absolute right-[10%] bottom-[2%] w-[58%] h-[62%] bg-[#171b21]/85 border border-[#e6e9ec]/14 pointer-events-none"
+          className="portrait-layer-bg absolute left-[25.5%] top-[32%] w-[55%] h-[57%] bg-[#13161b] border border-[#e6e9ec]/10 shadow-[0_18px_48px_rgba(0,0,0,0.34)] pointer-events-none"
         >
-          <div className="absolute inset-3 border border-[#e6e9ec]/8 pointer-events-none" />
-          <div className="absolute top-3 left-3 w-2 h-2 border-t border-l border-[#e6e9ec]/25 pointer-events-none" />
-          <div className="absolute bottom-3 right-3 w-2 h-2 border-b border-r border-[#e6e9ec]/25 pointer-events-none" />
+          {/* Subtle inner architectural border */}
+          <div className="absolute inset-3 sm:inset-3.5 border border-[#e6e9ec]/[0.05] pointer-events-none" />
+
+          {/* Subtle technical corner markings */}
+          <span className="absolute -top-px -left-px w-2.5 h-2.5 border-t border-l border-[#e6e9ec]/26" />
+          <span className="absolute -top-px -right-px w-2.5 h-2.5 border-t border-r border-[#e6e9ec]/26" />
+          <span className="absolute -bottom-px -left-px w-2.5 h-2.5 border-b border-l border-[#e6e9ec]/26" />
+          <span className="absolute -bottom-px -right-px w-2.5 h-2.5 border-b border-r border-[#e6e9ec]/26" />
         </div>
 
-        {/* LAYER 2: Minimal museum drafting marks (translateZ(0px)) */}
+        {/* LAYER 2: Secondary recessed geometric frame & drafting marks behind portrait (translateZ(-2px)) */}
         <div
           ref={sketchLayerRef}
           aria-hidden="true"
@@ -336,16 +362,16 @@ export function PortraitDepthCanvas({
           <svg
             viewBox="0 0 1287 1222"
             fill="none"
-            className="w-full h-full opacity-50"
+            className="w-full h-full opacity-55"
           >
-            <line
-              x1="40"
-              y1="1185"
-              x2="1247"
-              y2="1185"
-              stroke="rgba(230,233,236,0.12)"
+            {/* Offset secondary geometric frame behind portrait */}
+            <rect
+              x="354"
+              y="416"
+              width="676"
+              height="666"
+              stroke="rgba(230,233,236,0.06)"
               strokeWidth="1"
-              strokeDasharray="4 6"
             />
             <path
               d="M 118 330 H 142 M 130 318 V 342"
@@ -355,12 +381,14 @@ export function PortraitDepthCanvas({
           </svg>
         </div>
 
-        {/* LAYER 3: Main Portrait (translateZ(10px)) — exact transparent Half-Sketch PNG cutout */}
+        {/* LAYER 3: Main Portrait (translateZ(12px)) — exact transparent Half-Sketch PNG cutout with bottom gradient mask fade */}
         <div
           ref={portraitLayerRef}
           className="portrait-layer-main absolute inset-0 pointer-events-none"
           style={{
             filter: 'drop-shadow(0 10px 18px rgba(0, 0, 0, 0.28))',
+            maskImage: 'linear-gradient(to bottom, rgba(0,0,0,1) 82%, rgba(0,0,0,0.45) 93%, rgba(0,0,0,0) 100%)',
+            WebkitMaskImage: 'linear-gradient(to bottom, rgba(0,0,0,1) 82%, rgba(0,0,0,0.45) 93%, rgba(0,0,0,0) 100%)',
           }}
         >
           {/* Left-shoulder graphite sketch region underneath */}
@@ -376,6 +404,7 @@ export function PortraitDepthCanvas({
               src={src}
               alt=""
               aria-hidden="true"
+              decoding="async"
               className="w-full h-full object-contain object-bottom"
             />
           </div>
@@ -393,6 +422,8 @@ export function PortraitDepthCanvas({
               src={src}
               alt={alt}
               onError={onImageError}
+              decoding="async"
+              fetchPriority="high"
               className="w-full h-full object-contain object-bottom"
             />
           </div>
@@ -450,17 +481,17 @@ export function PortraitDepthCanvas({
             />
           </svg>
 
-          {/* BUILDER icon + label (clear of face, hands, and phone) */}
+          {/* BUILDER icon + label (repositioned cleanly on mobile, clear of face, hands, and phone) */}
           <div
             ref={builderGroupRef}
-            className="hidden sm:flex flex-col items-start absolute left-[2%] md:left-[2.5%] top-[38%] md:top-[39%]"
+            className="flex flex-col items-start absolute left-[1%] sm:left-[2%] md:left-[2.5%] top-[36%] sm:top-[38%] md:top-[39%]"
           >
             <svg
               width="22"
               height="16"
               viewBox="0 0 22 16"
               fill="none"
-              className="text-[#a4aab1] mb-1.5 ml-6"
+              className="hidden sm:block text-[#a4aab1] mb-1.5 ml-6"
             >
               <rect
                 x="0.75"
@@ -487,22 +518,22 @@ export function PortraitDepthCanvas({
                 strokeWidth="1"
               />
             </svg>
-            <span className="font-mono-tech text-[10.5px] tracking-[0.14em] text-[#a4aab1]">
+            <span className="font-mono-tech text-[9px] sm:text-[10.5px] tracking-[0.12em] sm:tracking-[0.14em] text-[#a4aab1]">
               {leftLabel}
             </span>
           </div>
 
-          {/* ENGINEER icon + label (clear of face, hair, and right edge) */}
+          {/* ENGINEER icon + label (repositioned cleanly on mobile, clear of face, hair, and right edge) */}
           <div
             ref={engineerGroupRef}
-            className="hidden sm:flex flex-col items-end absolute right-[2%] md:right-[3%] top-[31%] md:top-[32%]"
+            className="flex flex-col items-end absolute right-[1%] sm:right-[2%] md:right-[3%] top-[28%] sm:top-[31%] md:top-[32%]"
           >
             <svg
               width="34"
               height="12"
               viewBox="0 0 34 12"
               fill="none"
-              className="text-[#a4aab1] mb-1.5"
+              className="hidden sm:block text-[#a4aab1] mb-1.5"
             >
               <rect
                 x="1"
@@ -545,7 +576,7 @@ export function PortraitDepthCanvas({
                 strokeWidth="1"
               />
             </svg>
-            <span className="font-mono-tech text-[10.5px] tracking-[0.14em] text-[#a4aab1]">
+            <span className="font-mono-tech text-[9px] sm:text-[10.5px] tracking-[0.12em] sm:tracking-[0.14em] text-[#a4aab1]">
               {rightLabel}
             </span>
           </div>

@@ -1,14 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  CANONICAL_RESUME_PDF_PATH,
   computeAdvisoryLockSchedule,
   computeDepthOffset,
   computeElementTargetY,
   computeFloorPlanMetrics,
+  computeHeroPortraitParallax,
   computeRoomScrollDuration,
   getAdjacentRooms,
   getRoomPath,
   getTransitionDirection,
+  HERO_PORTRAIT_PARALLAX_CONFIG,
   resolveActiveRoom,
   resolveLegacyHashRoute,
   resolveRoomFromPathname,
@@ -197,4 +200,77 @@ test('computeElementTargetY and computeRoomScrollDuration clamp scroll targets a
   assert.equal(computeRoomScrollDuration(800), 0.45);
   assert.equal(computeRoomScrollDuration(2850), 0.75);
   assert.equal(computeRoomScrollDuration(9500), 0.95);
+});
+
+test('computeHeroPortraitParallax enforces unified 4-layer GSAP parallax bounds and canonical resume path', () => {
+  assert.equal(HERO_PORTRAIT_PARALLAX_CONFIG.perspectivePx, 2000);
+  assert.equal(CANONICAL_RESUME_PDF_PATH, '/Mohammad_Muneer_Ahmed_Resume.pdf');
+
+  const neutral = computeHeroPortraitParallax(0, 0);
+  assert.deepEqual(neutral, {
+    rotateX: 0,
+    rotateY: 0,
+    bgX: 0,
+    bgY: 0,
+    sketchX: 0,
+    sketchY: 0,
+    portraitX: 0,
+    portraitY: 0,
+    annotationX: 0,
+    annotationY: 0,
+  });
+
+  const maxCorner = computeHeroPortraitParallax(1.8, -2.5);
+  assert.deepEqual(maxCorner, {
+    rotateY: 1.6,
+    rotateX: 1.2,
+    bgX: -7,
+    bgY: 5,
+    sketchX: -3.5,
+    sketchY: 2.5,
+    portraitX: 4.5,
+    portraitY: -3.5,
+    annotationX: 7.5,
+    annotationY: -5.5,
+  });
+
+  const scaled = computeHeroPortraitParallax(1, 1, 0.5);
+  assert.equal(scaled.rotateY, 0.8);
+  assert.equal(scaled.bgX, -3.5);
+  assert.equal(scaled.portraitX, 2.25);
+  assert.equal(scaled.annotationX, 3.75);
+
+  const nonFinite = computeHeroPortraitParallax(Number.NaN, Number.POSITIVE_INFINITY);
+  assert.deepEqual(nonFinite, neutral);
+});
+
+import { buildCanonicalUrl, resolveProductionSiteOrigin } from './portfolioUtils';
+
+test('resolveProductionSiteOrigin defers SEO domain generation unless a valid production URL is provided', () => {
+  assert.equal(resolveProductionSiteOrigin(undefined), null);
+  assert.equal(resolveProductionSiteOrigin(''), null);
+  assert.equal(resolveProductionSiteOrigin('   '), null);
+  assert.equal(resolveProductionSiteOrigin('http://localhost:3000'), null);
+  assert.equal(resolveProductionSiteOrigin('http://127.0.0.1:3000'), null);
+  assert.equal(
+    resolveProductionSiteOrigin('https://ais-dev-l3rd2eaouil6lwewnmcnjs-730132737797.asia-east1.run.app'),
+    null
+  );
+  assert.equal(
+    resolveProductionSiteOrigin('https://ais-pre-l3rd2eaouil6lwewnmcnjs-730132737797.asia-east1.run.app'),
+    null
+  );
+  assert.equal(resolveProductionSiteOrigin('ftp://portfolio.example'), null);
+  assert.equal(
+    resolveProductionSiteOrigin('https://portfolio.example.com/some/path/'),
+    'https://portfolio.example.com'
+  );
+  assert.equal(
+    buildCanonicalUrl('https://portfolio.example.com/', '/work/'),
+    'https://portfolio.example.com/work'
+  );
+  assert.equal(
+    buildCanonicalUrl('https://portfolio.example.com', '/'),
+    'https://portfolio.example.com/'
+  );
 });

@@ -103,10 +103,10 @@ export function ProjectDiagram({
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setActiveStageId(stage.id)}
-                className={`px-2.5 py-1 font-mono-tech text-[11px] transition-colors cursor-pointer border whitespace-nowrap ${
+                className={`px-3 py-1.5 font-mono-tech text-[11px] transition-colors cursor-pointer border whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e4501b] ${
                   isActive
                     ? 'bg-[#e6e9ec] text-[#0d0f12] border-[#e6e9ec]'
-                    : 'bg-transparent text-[#a4aab1] border-[#e6e9ec]/20 hover:border-[#e6e9ec]/60 hover:text-[#e6e9ec]'
+                    : 'bg-transparent text-[#a4aab1] border-[#e6e9ec]/20 hover:border-[#e4501b]/70 hover:text-[#e6e9ec]'
                 }`}
               >
                 {String(index + 1).padStart(2, '0')} · {stage.label}
